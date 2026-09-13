@@ -10,6 +10,9 @@ interface PromptEditorProps {
   onOptimize: () => void;
   isLoading: boolean;
   disabled?: boolean;
+  detectedPrompt?: string | null;
+  detectedSiteName?: string | null;
+  onImportPrompt?: () => void;
 }
 
 export const PromptEditor: React.FC<PromptEditorProps> = ({
@@ -19,6 +22,9 @@ export const PromptEditor: React.FC<PromptEditorProps> = ({
   onOptimize,
   isLoading,
   disabled,
+  detectedPrompt,
+  detectedSiteName,
+  onImportPrompt,
 }) => {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
@@ -60,6 +66,21 @@ export const PromptEditor: React.FC<PromptEditorProps> = ({
           </button>
         )}
       </div>
+
+      {detectedPrompt && prompt.length === 0 && (
+        <div className="import-prompt-banner">
+          <span>
+            Draft prompt detected in <strong>{detectedSiteName || 'page'}</strong> ({detectedPrompt.length} chars)
+          </span>
+          <button
+            className="import-prompt-btn"
+            onClick={onImportPrompt}
+            title="Import current prompt from website composer"
+          >
+            Import Prompt
+          </button>
+        </div>
+      )}
 
       <textarea
         ref={textareaRef}

@@ -940,3 +940,57 @@ input, textarea, button, select {
   font-style: italic;
 }
 
+/* Browser Integration Site Pill & Import Banner */
+.site-pill {
+  font-size: 10px;
+  font-family: var(--font-mono);
+  font-weight: 500;
+  padding: 1px 6px;
+  border-radius: 3px;
+  background: #111722;
+  color: var(--text-muted);
+  border: 1px solid var(--border-subtle);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.site-pill.active {
+  background: rgba(16, 185, 129, 0.12);
+  color: #34d399;
+  border-color: rgba(16, 185, 129, 0.25);
+}
+
+.import-prompt-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 10px;
+  background: #111a2e;
+  border: 1px solid #1e3a8a;
+  border-radius: 4px;
+  font-size: 11px;
+  color: #93c5fd;
+  animation: fadeIn 0.15s ease-out;
+}
+
+.import-prompt-btn {
+  background: #1d4ed8;
+  border: 1px solid #3b82f6;
+  color: #ffffff;
+  padding: 2px 8px;
+  border-radius: 3px;
+  font-size: 10px;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  transition: all 0.15s ease;
+}
+
+.import-prompt-btn:hover {
+  background: #2563eb;
+}
+
+
