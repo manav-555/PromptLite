@@ -1,14 +1,18 @@
 import React from 'react';
 import { RefreshCw } from 'lucide-react';
 
+import { SiteStatus } from '../content/types';
+
 interface HeaderProps {
   onReset: () => void;
   canReset: boolean;
+  siteStatus?: SiteStatus | null;
 }
 
 export const Header: React.FC<HeaderProps> = ({
   onReset,
   canReset,
+  siteStatus,
 }) => {
   return (
     <header className="app-header">
@@ -17,9 +21,24 @@ export const Header: React.FC<HeaderProps> = ({
         <div>
           <span className="brand-text">PromptLite</span>
         </div>
-        <span className="phase-pill" title="Phase 2: Real Gemini Optimization Pipeline">
-          Phase 2
+        <span className="phase-pill" title="Phase 4: Browser Integration (ChatGPT, Claude, Gemini)">
+          Phase 4
         </span>
+        {siteStatus?.isSupported ? (
+          <span
+            className="site-pill active"
+            title={`${siteStatus.siteName} connected · Composer ${siteStatus.hasComposer ? 'ready' : 'inactive'}`}
+          >
+            ● {siteStatus.siteName}
+          </span>
+        ) : (
+          <span
+            className="site-pill"
+            title="Standalone Mode (Open ChatGPT, Claude, or Gemini to use direct browser integration)"
+          >
+            Standalone
+          </span>
+        )}
       </div>
 
       <div className="header-controls">

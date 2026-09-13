@@ -8,6 +8,8 @@ import { PromptEditor } from '../components/PromptEditor';
 import { ModeSelector } from '../components/ModeSelector';
 import { MetricsBar } from '../components/MetricsBar';
 import { ResultsViewer } from '../components/ResultsViewer';
+import { defaultTabService } from '../core/browser/tab-service';
+import { SiteStatus } from '../content/types';
 import { Sparkles, Check, AlertCircle } from 'lucide-react';
 
 export const App: React.FC = () => {
@@ -19,10 +21,27 @@ export const App: React.FC = () => {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
-  // Load user preferences on mount
+  // Phase 4 Browser Integration State
+  const [siteStatus, setSiteStatus] = useState<SiteStatus | null>(null);
+  const [detectedPrompt, setDetectedPrompt] = useState<string | null>(null);
+  const [isReplacingInChat, setIsReplacingInChat] = useState<boolean>(false);
+  const [replacedInChat, setReplacedInChat] = useState<boolean>(false);
+
+  // Load user preferences and detect active tab site on mount
   useEffect(() => {
     loadPreferences().then((prefs) => {
       if (prefs.defaultMode) setMode(prefs.defaultMode);
+    });
+
+    defaultTabService.getSiteStatus().then((status) => {
+      setSiteStatus(status);
+      if (status.isSupported && status.hasPrompt) {
+        defaultTabService.getCurrentPrompt().then((res) => {
+          if (res.success && res.prompt.trim()) {
+            setDetectedPrompt(res.prompt);
+          }
+        });
+      }
     });
   }, []);
 
@@ -86,6 +105,36 @@ export const App: React.FC = () => {
     setTimeout(() => setToastMessage(null), 2400);
   };
 
+  // Phase 4 Browser Integration: Import prompt from website composer
+  const handleImportPrompt = () => {
+    if (detectedPrompt) {
+      setPrompt(detectedPrompt);
+      showToast(`Imported prompt from ${siteStatus?.siteName || 'page'}`);
+    }
+  };
+
+  // Phase 4 Browser Integration: Replace prompt in active website composer
+  const handleReplaceInChat = async () => {
+    if (!result || !siteStatus?.isSupported) return;
+    setIsReplacingInChat(true);
+    setErrorMessage(null);
+
+    try {
+      const res = await defaultTabService.replacePromptInChat(result.optimizedPrompt);
+      if (res.success) {
+        setReplacedInChat(true);
+        showToast(`Prompt replaced in ${siteStatus.siteName}!`);
+        setTimeout(() => setReplacedInChat(false), 3000);
+      } else {
+        setErrorMessage(res.error || 'Failed to replace prompt in website composer.');
+      }
+    } catch (err) {
+      setErrorMessage('Connection error while replacing prompt in page.');
+    } finally {
+      setIsReplacingInChat(false);
+    }
+  };
+
   // Reset
   const handleReset = () => {
     setPrompt('');
@@ -95,13 +144,14 @@ export const App: React.FC = () => {
 
   return (
     <div className="app-container">
-      {/* 1. Header with Phase 2 status & server model indicator */}
+      {/* 1. Header with Phase 4 status & server model indicator */}
       <Header
         onReset={handleReset}
         canReset={prompt.length > 0 || result !== null}
+        siteStatus={siteStatus}
       />
 
-      {/* 2. Prompt Editor with Live Token Estimation */}
+      {/* 2. Prompt Editor with Live Token Estimation & Draft Import */}
       <PromptEditor
         prompt={prompt}
         onChange={(val) => {
@@ -111,6 +161,9 @@ export const App: React.FC = () => {
         tokenEstimate={tokenEstimate}
         onOptimize={handleOptimize}
         isLoading={isOptimizing}
+        detectedPrompt={detectedPrompt}
+        detectedSiteName={siteStatus?.siteName}
+        onImportPrompt={handleImportPrompt}
       />
 
       {/* Error Notice if any */}
@@ -171,11 +224,16 @@ export const App: React.FC = () => {
             costAnalysis={result.costAnalysis}
           />
 
-          {/* Results Viewer with Tabs & Copy */}
+          {/* Results Viewer with Tabs, Copy & Replace in Chat */}
           <ResultsViewer
             result={result}
             onCopy={handleCopy}
             isCopied={isCopied}
+            canReplaceInChat={Boolean(siteStatus?.isSupported && siteStatus?.hasComposer)}
+            isReplacingInChat={isReplacingInChat}
+            replacedInChat={replacedInChat}
+            targetSiteName={siteStatus?.siteName}
+            onReplaceInChat={handleReplaceInChat}
           />
         </div>
       )}

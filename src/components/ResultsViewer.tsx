@@ -17,6 +17,11 @@ interface ResultsViewerProps {
   result: OptimizationResult;
   onCopy: () => void;
   isCopied: boolean;
+  onReplaceInChat?: () => void;
+  canReplaceInChat?: boolean;
+  isReplacingInChat?: boolean;
+  replacedInChat?: boolean;
+  targetSiteName?: string;
 }
 
 type TabType = 'output' | 'compare' | 'analysis';
@@ -25,6 +30,11 @@ export const ResultsViewer: React.FC<ResultsViewerProps> = ({
   result,
   onCopy,
   isCopied,
+  onReplaceInChat,
+  canReplaceInChat = false,
+  isReplacingInChat = false,
+  replacedInChat = false,
+  targetSiteName,
 }) => {
   const [activeTab, setActiveTab] = useState<TabType>('output');
 
@@ -73,13 +83,36 @@ export const ResultsViewer: React.FC<ResultsViewerProps> = ({
           </button>
 
           <button
-            className="copy-btn"
-            style={{ opacity: 0.6, cursor: 'not-allowed' }}
-            disabled
-            title="Direct replacement in ChatGPT/Claude/Gemini available in Phase 4"
+            className={`copy-btn ${replacedInChat ? 'copied' : ''}`}
+            style={{
+              opacity: canReplaceInChat ? 1 : 0.6,
+              cursor: canReplaceInChat && !isReplacingInChat ? 'pointer' : 'not-allowed',
+            }}
+            disabled={!canReplaceInChat || isReplacingInChat}
+            onClick={onReplaceInChat}
+            title={
+              canReplaceInChat
+                ? `Replace active prompt in ${targetSiteName || 'chat composer'} without auto-sending`
+                : 'Open ChatGPT, Claude, or Gemini to enable direct replacement'
+            }
+            aria-label="Replace in Chat"
           >
-            <ExternalLink size={11} />
-            <span>Replace in Chat (Phase 4)</span>
+            {isReplacingInChat ? (
+              <>
+                <div className="spinner" style={{ width: 10, height: 10, borderWidth: 1.5 }} />
+                <span>Replacing...</span>
+              </>
+            ) : replacedInChat ? (
+              <>
+                <Check size={11} />
+                <span>Replaced in {targetSiteName || 'Chat'}!</span>
+              </>
+            ) : (
+              <>
+                <ExternalLink size={11} />
+                <span>Replace in {targetSiteName || 'Chat'}</span>
+              </>
+            )}
           </button>
         </div>
       </div>
