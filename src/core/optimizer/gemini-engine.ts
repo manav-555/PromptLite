@@ -105,10 +105,14 @@ export class GeminiBackendOptimizerEngine implements IOptimizerEngine {
         ? Math.round(((tokensOriginal - tokensOptimized) / tokensOriginal) * 1000) / 10
         : 0;
 
-    // PromptLite autonomously calculates demo cost savings using Phase 1 pricing engine
+    // PromptLite autonomously calculates Phase 3 Cost Intelligence using authoritative Gemini 3.8 Flash catalog pricing
     const pricingEngine = getPricingEngine();
-    const costCalc = pricingEngine.calculateCostEstimate('gpt-4o-sample', tokensOriginal, tokensOptimized);
-    const modelConfig = pricingEngine.getModel('gpt-4o-sample');
+    const activeModelId = 'gemini-3.8-flash';
+    const costAnalysis = pricingEngine.calculateCostAnalysis(
+      activeModelId,
+      tokensOriginal,
+      tokensOptimized
+    );
 
     // PromptLite maintains authoritative Behavior Preservation score (Gemini confidence is stored separately)
     const behaviorPreservation = this.evaluateAuthoritativePreservation(
@@ -161,14 +165,15 @@ export class GeminiBackendOptimizerEngine implements IOptimizerEngine {
         optimizedCharacters: optimizedPrompt.length,
       },
       behaviorPreservation,
+      costAnalysis,
       costEstimate: {
-        modelId: 'gpt-4o-sample',
-        modelName: modelConfig?.name || 'GPT-4o (Demo Reference)',
-        originalCostPerRun: costCalc.originalCostPerRun,
-        optimizedCostPerRun: costCalc.optimizedCostPerRun,
-        savingsPerRun: costCalc.savingsPerRun,
-        savingsPer1kRuns: costCalc.savingsPer1kRuns,
-        isEstimateNotice: costCalc.isEstimateNotice,
+        modelId: activeModelId,
+        modelName: costAnalysis.model.displayName,
+        originalCostPerRun: costAnalysis.originalCostPerRun,
+        optimizedCostPerRun: costAnalysis.optimizedCostPerRun,
+        savingsPerRun: Math.max(0, costAnalysis.savingsPerRun),
+        savingsPer1kRuns: Math.max(0, costAnalysis.savingsFor1000Runs),
+        isEstimateNotice: costAnalysis.isEstimateNotice,
       },
       analysisItems,
       summaryExplanation,

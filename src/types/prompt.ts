@@ -1,3 +1,5 @@
+import { CostAnalysisResult } from './pricing';
+
 export type OptimizationMode = 'safe' | 'balanced' | 'aggressive';
 
 export interface ModeInfo {
@@ -54,6 +56,7 @@ export interface OptimizationResult {
   metrics: OptimizationMetrics;
   behaviorPreservation: BehaviorPreservationEvaluation;
   costEstimate: OptimizationCostEstimate;
+  costAnalysis?: CostAnalysisResult;
   analysisItems: PromptAnalysisItem[];
   summaryExplanation: string;
   geminiConfidence?: number;

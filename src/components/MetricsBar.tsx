@@ -1,18 +1,35 @@
 import React from 'react';
-import { OptimizationMetrics, BehaviorPreservationEvaluation, OptimizationCostEstimate } from '../types/prompt';
-import { Hash, TrendingDown, Shield, DollarSign } from 'lucide-react';
+import {
+  OptimizationMetrics,
+  BehaviorPreservationEvaluation,
+  OptimizationCostEstimate,
+} from '../types/prompt';
+import { CostAnalysisResult } from '../types/pricing';
+import { Hash, TrendingDown, Shield, DollarSign, AlertTriangle } from 'lucide-react';
+import { formatCurrency } from '../core/pricing/formatters';
 
 interface MetricsBarProps {
   metrics: OptimizationMetrics;
   preservation: BehaviorPreservationEvaluation;
   costEstimate: OptimizationCostEstimate;
+  costAnalysis?: CostAnalysisResult;
 }
 
 export const MetricsBar: React.FC<MetricsBarProps> = ({
   metrics,
   preservation,
   costEstimate,
+  costAnalysis,
 }) => {
+  const isNegative = costAnalysis?.isNegativeSavings ?? false;
+  const savings1k = costAnalysis
+    ? costAnalysis.savingsFor1000Runs
+    : costEstimate.savingsPer1kRuns;
+
+  const modelName =
+    costAnalysis?.model.displayName || costEstimate.modelName || 'Gemini 3.8 Flash';
+  const notice = costAnalysis?.isEstimateNotice || costEstimate.isEstimateNotice;
+
   return (
     <div className="metrics-hud" aria-label="Optimization Metrics">
       {/* 1. Tokens Before / After */}
@@ -27,8 +44,16 @@ export const MetricsBar: React.FC<MetricsBarProps> = ({
             {metrics.originalTokens}
           </span>
         </div>
-        <div className="metric-sub" style={{ color: 'var(--status-success)', fontWeight: 600 }}>
-          -{metrics.tokensSaved} tokens
+        <div
+          className="metric-sub"
+          style={{
+            color: isNegative ? 'var(--status-warning)' : 'var(--status-success)',
+            fontWeight: 600,
+          }}
+        >
+          {metrics.tokensSaved >= 0
+            ? `-${metrics.tokensSaved} tokens`
+            : `+${Math.abs(metrics.tokensSaved)} tokens`}
         </div>
       </div>
 
@@ -39,7 +64,7 @@ export const MetricsBar: React.FC<MetricsBarProps> = ({
           <span>Reduction</span>
         </div>
         <div className="metric-value-row">
-          <span className="metric-value success">
+          <span className={`metric-value ${isNegative ? 'warning' : 'success'}`}>
             {metrics.reductionPercentage}%
           </span>
         </div>
@@ -60,26 +85,38 @@ export const MetricsBar: React.FC<MetricsBarProps> = ({
             <span style={{ fontSize: 11, color: 'var(--text-muted)', fontWeight: 400 }}>/100</span>
           </span>
         </div>
-        <div className="metric-sub" style={{ color: preservation.score >= 90 ? '#60a5fa' : 'var(--status-warning)' }}>
+        <div
+          className="metric-sub"
+          style={{
+            color: preservation.score >= 90 ? '#60a5fa' : 'var(--status-warning)',
+          }}
+        >
           {preservation.rating}
         </div>
       </div>
 
-      {/* 4. Cost Savings (Demo Estimate) */}
-      <div className="metric-card">
-        <div className="metric-label" title={costEstimate.isEstimateNotice}>
-          <DollarSign size={11} />
-          <span>Cost Savings</span>
+      {/* 4. Cost Savings / Impact (Cost Intelligence) */}
+      <div className="metric-card" title={notice}>
+        <div className="metric-label">
+          {isNegative ? (
+            <AlertTriangle size={11} style={{ color: 'var(--status-warning)' }} />
+          ) : (
+            <DollarSign size={11} />
+          )}
+          <span>{isNegative ? 'Cost Impact' : 'Cost Savings'}</span>
         </div>
         <div className="metric-value-row">
-          <span className="metric-value success">
-            ${costEstimate.savingsPer1kRuns.toFixed(4)}
+          <span className={`metric-value ${isNegative ? 'warning' : 'success'}`}>
+            {isNegative
+              ? `+${formatCurrency(Math.abs(savings1k))}`
+              : formatCurrency(savings1k)}
           </span>
         </div>
-        <div className="metric-sub" title="Estimated savings per 1,000 requests based on demo model baseline">
-          saved / 1k runs (est)
+        <div className="metric-sub" title={`${modelName} input token pricing`}>
+          {isNegative ? 'increase / 1k runs' : 'saved / 1k runs'}
         </div>
       </div>
     </div>
   );
 };
+
