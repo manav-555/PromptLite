@@ -19,7 +19,7 @@ export class DeterministicMockOptimizerEngine implements IOptimizerEngine {
   readonly isMock = true;
 
   async optimize(request: OptimizationRequest): Promise<OptimizationResult> {
-    const { prompt, mode, targetModelId = 'gpt-4o-sample' } = request;
+    const { prompt, mode, targetModelId = 'gemini-3.8-flash' } = request;
     const trimmed = prompt.trim();
 
     // Simulated short delay to replicate processing state realistically
@@ -103,10 +103,10 @@ export class DeterministicMockOptimizerEngine implements IOptimizerEngine {
     const tokensSaved = Math.max(0, tokensOriginal - tokensOptimized);
     const reductionPercentage = Math.round((tokensSaved / tokensOriginal) * 1000) / 10;
 
-    // Pricing calculation
+    // Pricing calculation using authoritative catalog
     const pricingEngine = getPricingEngine();
-    const costCalc = pricingEngine.calculateCostEstimate(targetModelId, tokensOriginal, tokensOptimized);
-    const modelConfig = pricingEngine.getModel(targetModelId);
+    const resolvedModelId = targetModelId || 'gemini-3.8-flash';
+    const costAnalysis = pricingEngine.calculateCostAnalysis(resolvedModelId, tokensOriginal, tokensOptimized);
 
     // Behavior preservation score & analysis
     const behaviorPreservation = this.evaluatePreservation(mode, hasVariables, reductionPercentage);
@@ -133,14 +133,15 @@ export class DeterministicMockOptimizerEngine implements IOptimizerEngine {
         optimizedCharacters: optimizedPrompt.length,
       },
       behaviorPreservation,
+      costAnalysis,
       costEstimate: {
-        modelId: targetModelId,
-        modelName: modelConfig?.name || 'GPT-4o (Demo Reference)',
-        originalCostPerRun: costCalc.originalCostPerRun,
-        optimizedCostPerRun: costCalc.optimizedCostPerRun,
-        savingsPerRun: costCalc.savingsPerRun,
-        savingsPer1kRuns: costCalc.savingsPer1kRuns,
-        isEstimateNotice: costCalc.isEstimateNotice,
+        modelId: resolvedModelId,
+        modelName: costAnalysis.model.displayName,
+        originalCostPerRun: costAnalysis.originalCostPerRun,
+        optimizedCostPerRun: costAnalysis.optimizedCostPerRun,
+        savingsPerRun: Math.max(0, costAnalysis.savingsPerRun),
+        savingsPer1kRuns: Math.max(0, costAnalysis.savingsFor1000Runs),
+        isEstimateNotice: costAnalysis.isEstimateNotice,
       },
       analysisItems,
       summaryExplanation,

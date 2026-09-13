@@ -9,7 +9,9 @@ import {
   FileCode,
   ShieldCheck,
   AlertCircle,
+  Coins,
 } from 'lucide-react';
+import { formatCurrency, formatTokens } from '../core/pricing/formatters';
 
 interface ResultsViewerProps {
   result: OptimizationResult;
@@ -120,6 +122,135 @@ export const ResultsViewer: React.FC<ResultsViewerProps> = ({
                 <span className="analysis-desc">{result.summaryExplanation}</span>
               </div>
             </div>
+
+            {/* Cost Intelligence Section */}
+            {result.costAnalysis && (
+              <div className="cost-intel-card">
+                <div className="cost-intel-header">
+                  <div className="cost-intel-title-row">
+                    <Coins size={13} />
+                    <span>Cost Intelligence</span>
+                  </div>
+                  <span className="cost-intel-model-badge">
+                    {result.costAnalysis.model.displayName} ({result.costAnalysis.model.provider})
+                  </span>
+                </div>
+
+                <div className="cost-intel-stats-grid">
+                  <div className="cost-stat-box">
+                    <span className="cost-stat-label">Original Input Cost</span>
+                    <span className="cost-stat-val">
+                      {formatCurrency(result.costAnalysis.originalCostPerRun)}
+                    </span>
+                    <span style={{ fontSize: 10, color: 'var(--text-muted)' }}>
+                      {formatTokens(result.costAnalysis.originalTokens)} tokens
+                    </span>
+                  </div>
+                  <div className="cost-stat-box">
+                    <span className="cost-stat-label">Optimized Input Cost</span>
+                    <span
+                      className="cost-stat-val"
+                      style={{
+                        color: result.costAnalysis.isNegativeSavings
+                          ? 'var(--status-warning)'
+                          : 'var(--status-success)',
+                      }}
+                    >
+                      {formatCurrency(result.costAnalysis.optimizedCostPerRun)}
+                    </span>
+                    <span style={{ fontSize: 10, color: 'var(--text-muted)' }}>
+                      {formatTokens(result.costAnalysis.optimizedTokens)} tokens (
+                      {result.costAnalysis.isNegativeSavings
+                        ? `+${Math.abs(result.metrics.reductionPercentage)}%`
+                        : `-${result.metrics.reductionPercentage}%`}
+                      )
+                    </span>
+                  </div>
+                </div>
+
+                <div>
+                  <div
+                    style={{
+                      fontSize: 10,
+                      fontWeight: 600,
+                      color: 'var(--text-muted)',
+                      textTransform: 'uppercase',
+                      marginBottom: 4,
+                    }}
+                  >
+                    Projected Scale Savings (Prompt Input Only)
+                  </div>
+                  <table className="cost-projections-table">
+                    <thead>
+                      <tr>
+                        <th>Scale</th>
+                        <th>Original</th>
+                        <th>Optimized</th>
+                        <th>
+                          {result.costAnalysis.isNegativeSavings ? 'Cost Increase' : 'Net Savings'}
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td>100 runs</td>
+                        <td>{formatCurrency(result.costAnalysis.originalCostPerRun * 100)}</td>
+                        <td>{formatCurrency(result.costAnalysis.optimizedCostPerRun * 100)}</td>
+                        <td
+                          className={
+                            result.costAnalysis.isNegativeSavings
+                              ? 'highlight-warning'
+                              : 'highlight-savings'
+                          }
+                        >
+                          {result.costAnalysis.isNegativeSavings
+                            ? `+${formatCurrency(Math.abs(result.costAnalysis.savingsFor100Runs))}`
+                            : formatCurrency(result.costAnalysis.savingsFor100Runs)}
+                        </td>
+                      </tr>
+                      <tr>
+                        <td>1,000 runs</td>
+                        <td>{formatCurrency(result.costAnalysis.originalCostPerRun * 1000)}</td>
+                        <td>{formatCurrency(result.costAnalysis.optimizedCostPerRun * 1000)}</td>
+                        <td
+                          className={
+                            result.costAnalysis.isNegativeSavings
+                              ? 'highlight-warning'
+                              : 'highlight-savings'
+                          }
+                        >
+                          {result.costAnalysis.isNegativeSavings
+                            ? `+${formatCurrency(Math.abs(result.costAnalysis.savingsFor1000Runs))}`
+                            : formatCurrency(result.costAnalysis.savingsFor1000Runs)}
+                        </td>
+                      </tr>
+                      <tr>
+                        <td>10,000 runs</td>
+                        <td>{formatCurrency(result.costAnalysis.originalCostPerRun * 10000)}</td>
+                        <td>{formatCurrency(result.costAnalysis.optimizedCostPerRun * 10000)}</td>
+                        <td
+                          className={
+                            result.costAnalysis.isNegativeSavings
+                              ? 'highlight-warning'
+                              : 'highlight-savings'
+                          }
+                        >
+                          {result.costAnalysis.isNegativeSavings
+                            ? `+${formatCurrency(Math.abs(result.costAnalysis.savingsFor10000Runs))}`
+                            : formatCurrency(result.costAnalysis.savingsFor10000Runs)}
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+
+                <div className="cost-intel-disclaimer">
+                  * Rate: ${result.costAnalysis.model.inputPricePerMillionTokens.toFixed(2)}/1M input
+                  tokens. {result.costAnalysis.model.notes || ''} PromptLite computes savings strictly
+                  on prompt input tokens. Output tokens and dynamic cache hits are not modeled.
+                </div>
+              </div>
+            )}
 
             {result.geminiConfidence !== undefined && (
               <div className="analysis-item">

@@ -168,6 +168,7 @@ export const App: React.FC = () => {
             metrics={result.metrics}
             preservation={result.behaviorPreservation}
             costEstimate={result.costEstimate}
+            costAnalysis={result.costAnalysis}
           />
 
           {/* Results Viewer with Tabs & Copy */}
